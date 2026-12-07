@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://tsp-tracker.thriftwise.workers.dev/sitemap.xml
