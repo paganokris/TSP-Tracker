@@ -61,10 +61,10 @@ function normDate(s){
 }
 function splitLine(line){const out=[];let cur='',q=false;for(const ch of line){if(ch==='"')q=!q;else if((ch===','||ch==='\t')&&!q){out.push(cur);cur=''}else cur+=ch}out.push(cur);return out}
 function parseTSP(text){
-  const lines=text.split(/\r?\n/).filter(l=>l.trim());const hi=lines.findIndex(l=>/date/i.test(l));if(hi<0)throw new Error('no header');
+  const lines=text.replace(/^\uFEFF/,'').split(/\r?\n/).filter(l=>l.trim());const hi=lines.findIndex(l=>/[CSIFG]\s*Fund/i.test(l));if(hi<0)throw new Error('no header');
   const h=splitLine(lines[hi]).map(x=>x.trim().replace(/^"|"$/g,''));const cols=[];const Ls=[];
   h.forEach((name,j)=>{let m;if(m=name.match(/^([CSIFG])\s*Fund$/i))cols.push([j,m[1].toLowerCase()]);else if(/^L\s*Income$/i.test(name)){cols.push([j,'linc']);Ls.push(['linc','L Income'])}else if(m=name.match(/^L\s*(\d{4})$/)){cols.push([j,'l'+m[1]]);Ls.push(['l'+m[1],'L '+m[1]])}});
-  const di=Math.max(0,h.findIndex(x=>/date/i.test(x))),map=new Map();
+  const di=Math.max(0,h.findIndex(x=>/^date$/i.test(x))),map=new Map();
   for(const l of lines.slice(hi+1)){const p=splitLine(l),d=normDate(p[di]||'');if(!d)continue;const r={};for(const [j,k] of cols)r[k]=num(p[j]);map.set(d,r)}
   return {map,Ls};
 }
