@@ -1,0 +1,7 @@
+{
+  // Lets Cloudflare Workers serve this folder as a static website.
+  "name": "tsp-tracker",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "." },
+  "workers_dev": true
+}
