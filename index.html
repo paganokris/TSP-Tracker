@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TSP Fund Tracker</title>
+<meta name="description" content="Free charts and planning tools for the Thrift Savings Plan C, S, I, F, G and L Funds. Your balances stay in your browser.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="theme-color" content="#00a862">
+<meta name="apple-mobile-web-app-title" content="TSP Tracker">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <h1 id="title">TSP fund tracker</h1>
+  <p class="sub">Official daily share prices for the Thrift Savings Plan funds, with charts and planning tools. Your balances stay in your own browser: nothing personal is sent anywhere.</p>
+</div></header>
+
+<section class="band hero" aria-label="Latest prices"><div class="wrap">
+  <div class="cards" id="cards"></div>
+  <div class="asof" id="asof">Loading prices…</div>
+</div></section>
+
+<nav class="band tight navband" aria-label="Sections"><div class="wrap scroll"><div class="nav">
+  <a href="#charts">Charts</a><a href="#account">Your account</a><a href="#rebalance">Rebalance</a><a href="#history">Balance history</a><a href="#risk">Risk</a><a href="#week">This week</a><a href="#whatif">Compare mixes</a><a href="#contrib">Contributions</a><a href="#retire">Retirement</a><a href="#watch">Price watch</a><a href="#prices">Prices</a>
+</div></div></nav>
+
+<section class="band" id="charts"><div class="wrap">
+  <div class="bar">
+    <div class="seg" id="ranges" role="group" aria-label="Time range"></div>
+    <div class="grp">
+      <div class="seg" id="types" role="group" aria-label="Chart type"><button data-t="line" aria-pressed="true">Line</button><button data-t="candle" aria-pressed="false">Candles</button></div>
+      <div class="seg" id="modes" role="group" aria-label="Chart mode"><button data-m="price" aria-pressed="true">Price</button><button data-m="pct" aria-pressed="false">% change</button></div>
+      <div class="seg" id="mas" role="group" aria-label="Moving averages"><button data-a="50" aria-pressed="false">50-day avg</button><button data-a="200" aria-pressed="false">200-day avg</button></div>
+    </div>
+  </div>
+  <div class="legend" id="legend"></div>
+  <div class="fig" id="fig"><svg id="chart" role="img" aria-label="Price chart"></svg><div class="tip" id="tip"></div><div class="empty" id="empty">Loading prices…</div></div>
+  <p class="note" id="modeNote"></p>
+</div></section>
+
+<section class="band tight" id="account"><div class="wrap">
+  <h2>Your TSP account</h2>
+  <p class="lead">Enter your balance in each fund from tsp.gov. The tracker estimates its value each day from the fund prices. It's saved only in this browser.</p>
+  <div class="grid2">
+    <div id="acView"></div>
+    <form class="panel" id="acForm">
+      <div class="form" id="acFields"></div>
+      <details id="acL"><summary class="small">L Funds</summary><div class="form" id="acLFields"></div></details>
+      <div class="form"><div><label for="acDate">Balances as of</label><input type="date" id="acDate"></div></div>
+      <button class="btn" type="submit">Save balances</button>
+      <div class="msg" id="acMsg" role="status"></div>
+    </form>
+  </div>
+</div></section>
+
+<section class="band tight" id="rebalance"><div class="wrap">
+  <h2>Rebalancing helper</h2>
+  <p class="lead">Markets move your mix away from what you chose. Set a target mix to see how far you've drifted and what to enter on tsp.gov to fix it.</p>
+  <div class="grid2">
+    <div id="rbOut"></div>
+    <form class="panel" id="rbForm" onsubmit="return false">
+      <div class="form" id="rbFields"></div>
+      <details id="rbL"><summary class="small">L Funds</summary><div class="form" id="rbLFields"></div></details>
+      <p class="note" id="rbTot"></p>
+      <div class="form" style="margin-top:10px"><div><label for="rbUse">Or copy a mix from Compare mixes</label><select id="rbUse"></select></div></div>
+    </form>
+  </div>
+</div></section>
+
+<section class="band tight" id="history"><div class="wrap">
+  <h2>Balance history</h2>
+  <p class="lead">Each time you save your balances, the tracker keeps a dated record. The chart shows your real account over time next to the daily estimate.</p>
+  <div class="fig sm" id="hsFig" hidden><svg id="hsChart" role="img" aria-label="Your reported balances and the daily estimate"></svg><div class="tip" id="hsTip"></div></div>
+  <div id="hsOut" style="margin-top:14px"></div>
+</div></section>
+
+<section class="band tight" id="risk"><div class="wrap">
+  <h2>How far below the high</h2>
+  <p class="lead">How far each fund sits below its highest price so far. 0% means a record high. Deep dips that recover show how bad the bad times were and how long they lasted.</p>
+  <div class="fig sm" id="ddfig"><svg id="dd" role="img" aria-label="Drawdown chart"></svg><div class="tip" id="ddtip"></div></div>
+  <h2 style="margin-top:28px">Risk at a glance</h2>
+  <p class="lead" id="riskLead">Volatility is how much the price typically swings in a year: higher means a bumpier ride.</p>
+  <div class="scroll"><table id="riskT"></table></div>
+</div></section>
+
+<section class="band tight" id="week"><div class="wrap">
+  <h2>This week</h2>
+  <p class="lead" id="weekLead"></p>
+  <div class="scroll"><table id="weekT"></table></div>
+</div></section>
+
+<section class="band tight" id="whatif"><div class="wrap">
+  <h2>What if you'd used a different mix?</h2>
+  <p class="lead">Set up to three mixes and see how $10,000 would have grown in each, kept at that mix the whole time. Percentages must add up to 100.</p>
+  <div class="bar"><div class="seg" id="wiRange" role="group" aria-label="Period"></div><button class="btn alt" id="wiMine" type="button" hidden>Use my current mix for Mix 1</button></div>
+  <div class="scroll"><table id="wiTable"></table></div>
+  <div class="fig sm" id="wiFig" style="margin-top:14px"><svg id="wiChart" role="img" aria-label="Growth of $10,000 for each mix"></svg><div class="tip" id="wiTip"></div></div>
+  <p class="note">Past results don't predict future ones. L Funds are themselves mixes of these five funds.</p>
+</div></section>
+
+<section class="band tight" id="contrib"><div class="wrap">
+  <h2>What steady contributions would have built</h2>
+  <p class="lead">Invest part of every paycheck, plus the agency's automatic 1% and matching (FERS rules: dollar for dollar on your first 3%, 50 cents on the dollar on the next 2%).</p>
+  <form class="form" id="ctForm" style="max-width:900px" onsubmit="return false">
+    <div><label for="ctSal">Yearly salary ($)</label><input id="ctSal" inputmode="decimal" value="75000"></div>
+    <div><label for="ctPct">You put in (%)</label><input id="ctPct" inputmode="decimal" value="5"></div>
+    <div><label for="ctYrs">Starting</label><select id="ctYrs"><option value="1">1 year ago</option><option value="3">3 years ago</option><option value="5" selected>5 years ago</option><option value="10">10 years ago</option></select></div>
+    <div><label for="ctMix">Invested in</label><select id="ctMix"></select></div>
+  </form>
+  <div class="res" id="ctRes"></div>
+  <div class="fig sm" id="ctFig"><svg id="ctChart" role="img" aria-label="Account value against money put in"></svg><div class="tip" id="ctTip"></div></div>
+  <p class="note">Assumes 26 paychecks a year, each invested at that day's price, and the same salary throughout. IRS contribution limits aren't applied.</p>
+</div></section>
+
+<section class="band tight" id="retire"><div class="wrap">
+  <h2>Retirement projection</h2>
+  <p class="lead">Where your account could be when you retire, in today's dollars. It runs 1,000 possible futures with good and bad years mixed in, so you see a range rather than one guess.</p>
+  <form class="form" id="rpForm" onsubmit="return false">
+    <div><label for="rpAge">Your age</label><input id="rpAge" inputmode="numeric" value="45"></div>
+    <div><label for="rpRet">Retire at</label><input id="rpRet" inputmode="numeric" value="62"></div>
+    <div><label for="rpBal">Balance now ($)</label><input id="rpBal" inputmode="decimal"></div>
+    <div><label for="rpSal">Yearly salary ($)</label><input id="rpSal" inputmode="decimal" value="75000"></div>
+    <div><label for="rpPct">You put in (%)</label><input id="rpPct" inputmode="decimal" value="5"></div>
+    <div><label for="rpRaise">Raises (% a year)</label><input id="rpRaise" inputmode="decimal" value="2"></div>
+    <div><label for="rpMix">Invested in</label><select id="rpMix"></select></div>
+    <div><label for="rpInfl">Inflation (%)</label><input id="rpInfl" inputmode="decimal" value="2.5"></div>
+    <div><label for="rpWr">Withdraw (% a year)</label><input id="rpWr" inputmode="decimal" value="4"></div>
+  </form>
+  <div class="res" id="rpRes"></div>
+  <div class="fig sm" id="rpFig"><svg id="rpChart" role="img" aria-label="Projected balance by age"></svg><div class="tip" id="rpTip"></div></div>
+  <details style="margin-top:12px"><summary class="small">Return assumptions</summary>
+    <p class="lead">Long-run yearly returns before inflation, deliberately set below recent years, which were unusually strong for US stocks. How much each year swings comes from the funds' real price history. L Funds use 6% unless you change it.</p>
+    <div class="form" id="rpAssume"></div><button class="btn alt" type="button" id="rpReset">Reset to defaults</button>
+  </details>
+  <p class="note">Leave "Balance now" blank to use your account estimate. Monthly income uses the withdrawal rate you set (4% is a common rule of thumb). Includes the agency's automatic 1% and matching. Ignores IRS limits, taxes and fees. A projection, not a promise.</p>
+</div></section>
+
+<section class="band tight" id="watch"><div class="wrap grid2">
+  <div class="panel">
+    <h2>Price watch</h2>
+    <p class="lead" style="margin-bottom:10px">Watch for a fund to cross a price, or to fall a set percentage from its high. Status updates each time you visit.</p>
+    <form id="alertForm">
+      <div class="form">
+        <div><label for="ak">Fund</label><select id="ak"></select></div>
+        <div><label for="at">When it</label><select id="at"><option value="above">Rises above $</option><option value="below">Falls below $</option><option value="drop">Falls % from its high</option></select></div>
+        <div><label for="av">Amount</label><input id="av" inputmode="decimal" required></div>
+      </div>
+      <button class="btn" type="submit">Add</button>
+    </form>
+    <div class="msg" id="alertMsg" role="status"></div>
+  </div>
+  <div><h2>Watching</h2><ul class="alist" id="alist"></ul></div>
+</div></section>
+
+<section class="band tight" id="prices"><div class="wrap">
+  <h2>Share prices</h2>
+  <div class="scroll"><table><thead id="lhead"></thead><tbody id="tbody"></tbody></table></div>
+  <div style="margin-top:12px"><button class="btn alt" id="more" hidden>Show more</button></div>
+</div></section>
+
+<footer class="band foot"><div class="wrap grid2">
+  <div>
+    <h2>Your data</h2>
+    <p class="lead">Your balances, history, mixes and settings are stored only in this browser. Back them up to a file to keep them safe or to move them to another device.</p>
+    <div class="grp"><button class="btn alt" id="bkSave" type="button">Back up my data</button><label class="btn alt filebtn">Restore from backup<input type="file" id="bkLoad" accept=".json,application/json"></label><button class="btn alt" id="bkClear" type="button">Erase my data</button></div>
+    <div class="msg" id="bkMsg" role="status"></div>
+  </div>
+  <div>
+    <h2>About</h2>
+    <p class="note">Share prices come from the Thrift Savings Plan's published share price history at <a href="https://www.tsp.gov/share-price-history/" rel="noopener">tsp.gov</a>. This site is independent and is not affiliated with or endorsed by the TSP or the Federal Retirement Thrift Investment Board. It is for information only, is not investment advice, and makes no guarantee of accuracy. Past performance doesn't predict future results.</p>
+  </div>
+</div></footer>
+
+<script src="app.js"></script>
+<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
+</body>
+</html>
