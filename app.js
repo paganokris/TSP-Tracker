@@ -247,7 +247,7 @@ function buildWi(){
   $('wiTable').innerHTML='<thead><tr><th>Mix</th>'+CORE.map(f=>`<th>${f.n[0]} %</th>`).join('')+'<th>Total</th><th>$10,000 became</th><th>Per year</th><th>Worst drop</th></tr></thead><tbody>'+S.mixes.map((m,j)=>`<tr><td><span class="sw" style="background:${MC[j]}"></span><input class="mixname" id="wn${j}" value="${esc(m.name)}" aria-label="Name of mix ${j+1}"></td>${CK.map(k=>`<td><input class="mixin" data-j="${j}" data-k="${k}" inputmode="decimal" value="${m.w[k]||''}" placeholder="0" aria-label="Mix ${j+1} ${FK[k].n} percent"></td>`).join('')}<td id="wt${j}"></td><td id="we${j}"></td><td id="wa${j}"></td><td id="wd${j}"></td></tr>`).join('')+'</tbody>';
   wiBuilt=true;
 }
-function mixOptions(){const opts=S.mixes.map((m,j)=>`<option value="${j}">${esc(m.name)}</option>`).join('');for(const id of ['ctMix']){const c=$(id).value;$(id).innerHTML=opts;$(id).value=c||S.ct.ctMix||'1'}$('rbUse').innerHTML='<option value="">Copy a mix…</option>'+opts}
+function mixOptions(){const opts=S.mixes.map((m,j)=>`<option value="${j}">${esc(m.name)}</option>`).join('');$('rbUse').innerHTML='<option value="">Copy a mix…</option>'+opts}
 function renderWhatIf(){
   $('wiRange').innerHTML=[1,3,5,10,15,20,0].map(y=>`<button type="button" data-y="${y}" aria-pressed="${y===S.wiYears}">${y?y+' yr':'All'}</button>`).join('');
   if(!wiBuilt)buildWi();const {all}=D();if(!all.length)return;const start=S.wiYears?back(all[all.length-1][0],S.wiYears*12):'0000',res=S.mixes.map(m=>simMix(m.w,start));
@@ -261,28 +261,13 @@ let wiT=null;
 $('wiTable').addEventListener('input',e=>{const t=e.target;
   if(t.classList.contains('mixin')){const v=parseFloat(t.value),m=S.mixes[+t.dataset.j];if(isFinite(v)&&v>0)m.w[t.dataset.k]=Math.min(v,100);else delete m.w[t.dataset.k]}
   else if(t.classList.contains('mixname'))S.mixes[+t.id.slice(2)].name=t.value.slice(0,24)||'Mix '+(+t.id.slice(2)+1);else return;
-  save();clearTimeout(wiT);wiT=setTimeout(()=>{mixOptions();renderWhatIf();renderContrib();renderRetire()},250)});
+  save();clearTimeout(wiT);wiT=setTimeout(()=>{mixOptions();renderWhatIf();renderRetire()},250)});
 $('wiRange').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.wiYears=+b.dataset.y;save();renderWhatIf()});
 $('wiMine').addEventListener('click',()=>{const cv=curVals();if(!cv)return;const w={};let sum=0;for(const k of CK){w[k]=Math.round((cv.v[k]||0)/cv.tot*100);sum+=w[k]}
   if(sum<100&&Object.keys(cv.v).some(k=>isL(k)&&cv.v[k]>0)){$('wiMine').textContent='L Funds can\'t go in a mix here: they\'re mixes themselves';return}
   const big=CK.reduce((a,k)=>w[k]>w[a]?k:a,'c');w[big]+=100-sum;for(const k of CK)if(!w[k])delete w[k];S.mixes[0]={name:'My mix',w};save();wiBuilt=false;mixOptions();renderWhatIf();renderContrib()});
 
-/* ---------- contributions ---------- */
 function agencyPct(ep){return 1+Math.min(ep,3)+Math.max(0,Math.min(ep,5)-3)*.5}
-function renderContrib(){
-  const {all}=D();if(!all.length)return;
-  const sal=num($('ctSal').value)||0,ep=Math.min(pctIn('ctPct'),100),yrs=+$('ctYrs').value||0,m=S.mixes[+$('ctMix').value]||S.mixes[0],ap=agencyPct(ep),you=sal*ep/100/26,ag=sal*ap/100/26;
-  const ks=Object.keys(m.w).filter(k=>FK[k]),tot=ks.reduce((a,k)=>a+m.w[k],0);
-  if(!sal||!ks.length||Math.abs(tot-100)>.01){$('ctRes').innerHTML='<div>Enter a salary and pick a mix whose percentages add up to 100.</div>';$('ctChart').innerHTML='';return}
-  {const o=$('ctYrs').querySelector('option[value="0"]');if(o)o.textContent='Since '+all[0][0].slice(0,4)+' (all)'}
-  const rs=all.filter(([d,r])=>d>=(yrs?back(all[all.length-1][0],yrs*12):'0000')&&ks.every(k=>r[k]!=null));if(rs.length<2)return;
-  const units={};ks.forEach(k=>units[k]=0);let paid=0,paidYou=0,next=rs[0][0];const dates=[],val=[],put=[];
-  for(const [d,r] of rs){if(d>=next){for(const k of ks)units[k]+=(you+ag)*m.w[k]/100/r[k];paid+=you+ag;paidYou+=you;while(next<=d)next=addDays(next,14)}dates.push(d);val.push(ks.reduce((a,k)=>a+units[k]*r[k],0));put.push(paid)}
-  const end=val[val.length-1];
-  $('ctRes').innerHTML=`<div>Account would be worth<b>${usd0(end)}</b></div><div>You put in<b>${usd0(paidYou)}</b>${usd0(you)} a paycheck</div><div>Agency put in (${+ap.toFixed(1)}% of pay)<b>${usd0(paid-paidYou)}</b>${usd0(ag)} a paycheck</div><div>Market growth<b class="${cls(end-paid)}">${signUsd(end-paid)}</b>${pct((end/paid-1)*100)} on what went in</div>`;
-  lineChart($('ctChart'),$('ctTip'),dates,[{name:'Account value',col:'var(--m2)',v:val},{name:'Money put in',col:'var(--paid)',v:put,dash:'5 4',w:1.8}],usdK,usd0);
-}
-for(const id of ['ctSal','ctPct','ctYrs','ctMix'])$(id).addEventListener('input',()=>{S.ct[id]=$(id).value;save();renderContrib()});
 
 /* ---------- retirement projection ---------- */
 const ASSUME={c:7,s:7.5,i:7,f:4,g:3.5};const assumeOf=k=>S.assume[k]??ASSUME[k]??6;
@@ -330,7 +315,7 @@ let clearArm=false;$('bkClear').addEventListener('click',()=>{const m=$('bkMsg')
   S=clean(null);try{localStorage.removeItem(STORE)}catch(x){}clearArm=false;$('bkClear').textContent='Erase my data';buildFundFields();wiBuilt=false;renderAll();m.className='msg';m.textContent='Erased.'});
 
 /* ---------- render ---------- */
-function renderPersonal(){renderAcct();renderRebal();renderHist();mixOptions();renderWhatIf();renderContrib();renderRetire();renderAlerts()}
+function renderPersonal(){renderAcct();renderRebal();renderHist();mixOptions();renderWhatIf();renderRetire();renderAlerts()}
 function renderAll(){
   const {all}=D(),st={};F.forEach(f=>st[f.k]=stats(f.k));
   $('cards').innerHTML=CORE.map(f=>{const s=st[f.k];return `<div class="card" style="--k:var(--${f.k})"><div class="nm"><span class="dot"></span>${f.n}</div><div class="px">${s?money(s.last):'—'}</div><div class="meta"><span>Day <b>${s?pct(s.day):'—'}</b></span><span>YTD <b>${s?pct(s.ytd):'—'}</b></span><span>1 yr <b>${s?pct(s.yr):'—'}</b></span></div></div>`}).join('');
@@ -365,8 +350,7 @@ $('mas').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
 $('legend').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.more){showL=!showL;if(!showL)for(const f of F)if(isL(f.k))show[f.k]=false;renderAll();return}
   if(ctype==='candle')candleK=b.dataset.k;else show[b.dataset.k]=!show[b.dataset.k];renderAll()});
 $('more').addEventListener('click',()=>{shown+=60;renderAll()});
-const ro=new ResizeObserver(()=>{draw();drawDD();renderWhatIf();renderContrib();renderRetire();renderHist()});for(const id of ['fig','ddfig','wiFig','ctFig','rpFig','hsFig'])ro.observe($(id));
-for(const [id,key] of [['ctSal','ctSal'],['ctPct','ctPct'],['ctYrs','ctYrs']])if(S.ct[key])$(id).value=S.ct[key];
+const ro=new ResizeObserver(()=>{draw();drawDD();renderWhatIf();renderRetire();renderHist()});for(const id of ['fig','ddfig','wiFig','rpFig','hsFig'])ro.observe($(id));
 for(const id of ['rpAge','rpRet','rpBal','rpSal','rpPct','rpRaise','rpInfl','rpWr'])if(S.rp[id]!=null)$(id).value=S.rp[id];
 
 /* ---------- start ---------- */
