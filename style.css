@@ -11,6 +11,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-
 h1,h2{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;line-height:1.05;text-wrap:balance;margin:0}
 h1{font-size:clamp(32px,5vw,48px)}h2{font-size:24px;margin-bottom:6px}
 .sub{color:var(--mute);margin:10px 0 0;max-width:70ch}.lead{color:var(--mute);margin:0 0 14px;max-width:75ch}
+.brand{display:flex;align-items:center;gap:10px;margin-bottom:18px;flex-wrap:wrap}.brand svg{width:34px;height:34px;flex:none}.brand span{font:600 24px "Space Grotesk",sans-serif;letter-spacing:-.01em}.brand span b{color:var(--band);font-weight:600}.brand small{color:var(--mute);font-size:14px;border-left:1px solid var(--line);padding-left:10px}
 .hero{background:var(--band);color:var(--bandink);padding-block:28px}
 .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:clamp(12px,2vw,24px)}
 .card{border-top:2px solid color-mix(in srgb,var(--bandink) 45%,transparent);padding-top:12px}

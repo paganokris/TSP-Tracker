@@ -324,7 +324,7 @@ $('alertForm').addEventListener('submit',e=>{e.preventDefault();const m=$('alert
 $('alist').addEventListener('click',e=>{const b=e.target.closest('[data-ad]');if(!b)return;S.alerts=S.alerts.filter(a=>a.id!==b.dataset.ad);save();renderAlerts()});
 
 /* ---------- backup ---------- */
-$('bkSave').addEventListener('click',()=>{const blob=new Blob([JSON.stringify({app:'tsp-tracker',version:1,saved:new Date().toISOString(),data:S},null,1)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='tsp-tracker-backup-'+today()+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);$('bkMsg').className='msg';$('bkMsg').textContent='Backup downloaded.'});
+$('bkSave').addEventListener('click',()=>{const blob=new Blob([JSON.stringify({app:'tsp-tracker',version:1,saved:new Date().toISOString(),data:S},null,1)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='thriftwise-backup-'+today()+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);$('bkMsg').className='msg';$('bkMsg').textContent='Backup downloaded.'});
 $('bkLoad').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;const m=$('bkMsg');try{const o=JSON.parse(await f.text());if(!o||o.app!=='tsp-tracker'||!o.data)throw 0;S=clean(o.data);save();renderPersonal();buildFundFields();m.className='msg';m.textContent='Restored from backup.'}catch(x){m.className='msg err';m.textContent='That file isn\'t a TSP Tracker backup.'}e.target.value=''});
 let clearArm=false;$('bkClear').addEventListener('click',()=>{const m=$('bkMsg');if(!clearArm){clearArm=true;m.className='msg err';m.textContent='Press "Erase my data" again to erase everything saved in this browser.';$('bkClear').textContent='Yes, erase it';return}
   S=clean(null);try{localStorage.removeItem(STORE)}catch(x){}clearArm=false;$('bkClear').textContent='Erase my data';buildFundFields();wiBuilt=false;renderAll();m.className='msg';m.textContent='Erased.'});
@@ -337,7 +337,7 @@ function renderAll(){
   if(all.length){const ld=all[all.length-1][0];
     $('asof').textContent=`Share prices as of ${fmtD(ld)} · history back to ${fmtD(all[0][0])}. Source: tsp.gov.`;
     const ytd=['c','s','i'].map(k=>[FK[k],st[k]?.ytd]).filter(x=>x[1]!=null).sort((a,b)=>b[1]-a[1]);
-    $('title').textContent=ytd.length>1&&ld.slice(0,4)===today().slice(0,4)?`${ytd[0][0].n} leads this year, ${ytd[0][1]>=0?'up':'down'} ${Math.abs(ytd[0][1]).toFixed(1)}%`:'TSP fund tracker';
+    $('title').textContent=ytd.length>1&&ld.slice(0,4)===today().slice(0,4)?`${ytd[0][0].n} leads this year, ${ytd[0][1]>=0?'up':'down'} ${Math.abs(ytd[0][1]).toFixed(1)}%`:'Your TSP funds at a glance';
     const wk=all.filter(([d])=>d<monday(ld)).pop();$('weekLead').textContent=wk?`Change since the close on ${pd(wk[0]).toLocaleDateString(undefined,{weekday:'long',month:'short',day:'numeric'})}, and where each fund sits between its lowest and highest price of the past year.`:'';
     const yrs=Math.max(1,Math.round((pd(ld)-pd(all[0][0]))/31557600000));$('riskLead').textContent=`From the last ${yrs} year${yrs===1?'':'s'} of daily prices. Volatility is how much the price typically swings in a year: higher means a bumpier ride.`}
   $('ranges').innerHTML=RANGES.map(([l])=>`<button data-r="${l}" aria-pressed="${l===range}">${l}</button>`).join('');

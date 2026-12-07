@@ -1,4 +1,6 @@
-# TSP Fund Tracker
+# Thriftwise
+
+*Smarter tracking for your TSP.*
 
 A free website with charts and planning tools for the Thrift Savings Plan funds (C, S, I, F, G and L Funds).
 Visitors' balances stay in their own browser; nothing personal is sent anywhere.

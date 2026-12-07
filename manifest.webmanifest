@@ -1,6 +1,6 @@
 {
-  "name": "TSP Fund Tracker",
-  "short_name": "TSP Tracker",
+  "name": "Thriftwise: TSP Fund Tracker",
+  "short_name": "Thriftwise",
   "description": "Charts and planning tools for the Thrift Savings Plan funds.",
   "start_url": "./",
   "scope": "./",
