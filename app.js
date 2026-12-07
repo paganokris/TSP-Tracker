@@ -22,7 +22,7 @@ function clean(o){
   if(Array.isArray(o.hist))r.hist=o.hist.filter(h=>h&&dateOk(h.asof)).map(h=>({asof:h.asof,bal:W(h.bal)})).slice(-500);
   if(o.target)r.target=W(o.target);
   if(Array.isArray(o.mixes)&&o.mixes.length===3)r.mixes=o.mixes.map((m,j)=>({name:String(m&&m.name||'Mix '+(j+1)).slice(0,24),w:W(m&&m.w)}));
-  if([1,3,5,10].includes(o.wiYears))r.wiYears=o.wiYears;
+  if([1,3,5,10,15,20,0].includes(o.wiYears))r.wiYears=o.wiYears;
   for(const key of ['ct','rp'])if(o[key]&&typeof o[key]==='object')for(const [k,v] of Object.entries(o[key]))if(typeof v==='string'&&v.length<20)r[key][k]=v;
   if(o.assume)for(const [k,v] of Object.entries(o.assume))if(/^[a-z0-9]{1,8}$/.test(k)&&isFinite(+v))r.assume[k]=Math.max(-5,Math.min(+v,20));
   if(Array.isArray(o.alerts))r.alerts=o.alerts.filter(a=>a&&/^[a-z0-9]{1,8}$/.test(a.k)&&['above','below','drop'].includes(a.type)&&+a.value>0).map(a=>({id:String(a.id||Math.random()).slice(0,20),k:a.k,type:a.type,value:+a.value}));
@@ -249,8 +249,8 @@ function buildWi(){
 }
 function mixOptions(){const opts=S.mixes.map((m,j)=>`<option value="${j}">${esc(m.name)}</option>`).join('');for(const id of ['ctMix']){const c=$(id).value;$(id).innerHTML=opts;$(id).value=c||S.ct.ctMix||'1'}$('rbUse').innerHTML='<option value="">Copy a mix…</option>'+opts}
 function renderWhatIf(){
-  $('wiRange').innerHTML=[1,3,5,10].map(y=>`<button type="button" data-y="${y}" aria-pressed="${y===S.wiYears}">${y} yr</button>`).join('');
-  if(!wiBuilt)buildWi();const {all}=D();if(!all.length)return;const start=back(all[all.length-1][0],S.wiYears*12),res=S.mixes.map(m=>simMix(m.w,start));
+  $('wiRange').innerHTML=[1,3,5,10,15,20,0].map(y=>`<button type="button" data-y="${y}" aria-pressed="${y===S.wiYears}">${y?y+' yr':'All'}</button>`).join('');
+  if(!wiBuilt)buildWi();const {all}=D();if(!all.length)return;const start=S.wiYears?back(all[all.length-1][0],S.wiYears*12):'0000',res=S.mixes.map(m=>simMix(m.w,start));
   S.mixes.forEach((m,j)=>{const t=Object.values(m.w).reduce((a,b)=>a+b,0),r=res[j];$('wt'+j).textContent=+t.toFixed(2)+'%';$('wt'+j).className=Math.abs(t-100)>.01?'dn':'';
     $('we'+j).textContent=r?usd0(r.end):'—';$('wa'+j).textContent=r?pct(r.ann):'—';$('wa'+j).className=r?cls(r.ann):'';$('wd'+j).textContent=r?pct(r.worst):'—';$('wd'+j).className=r?'dn':''});
   const ok=res.map((r,j)=>[r,j]).filter(([r])=>r);if(!ok.length){$('wiChart').innerHTML='';return}
@@ -271,10 +271,11 @@ $('wiMine').addEventListener('click',()=>{const cv=curVals();if(!cv)return;const
 function agencyPct(ep){return 1+Math.min(ep,3)+Math.max(0,Math.min(ep,5)-3)*.5}
 function renderContrib(){
   const {all}=D();if(!all.length)return;
-  const sal=num($('ctSal').value)||0,ep=Math.min(pctIn('ctPct'),100),yrs=+$('ctYrs').value,m=S.mixes[+$('ctMix').value]||S.mixes[0],ap=agencyPct(ep),you=sal*ep/100/26,ag=sal*ap/100/26;
+  const sal=num($('ctSal').value)||0,ep=Math.min(pctIn('ctPct'),100),yrs=+$('ctYrs').value||0,m=S.mixes[+$('ctMix').value]||S.mixes[0],ap=agencyPct(ep),you=sal*ep/100/26,ag=sal*ap/100/26;
   const ks=Object.keys(m.w).filter(k=>FK[k]),tot=ks.reduce((a,k)=>a+m.w[k],0);
   if(!sal||!ks.length||Math.abs(tot-100)>.01){$('ctRes').innerHTML='<div>Enter a salary and pick a mix whose percentages add up to 100.</div>';$('ctChart').innerHTML='';return}
-  const rs=all.filter(([d,r])=>d>=back(all[all.length-1][0],yrs*12)&&ks.every(k=>r[k]!=null));if(rs.length<2)return;
+  {const o=$('ctYrs').querySelector('option[value="0"]');if(o)o.textContent='Since '+all[0][0].slice(0,4)+' (all)'}
+  const rs=all.filter(([d,r])=>d>=(yrs?back(all[all.length-1][0],yrs*12):'0000')&&ks.every(k=>r[k]!=null));if(rs.length<2)return;
   const units={};ks.forEach(k=>units[k]=0);let paid=0,paidYou=0,next=rs[0][0];const dates=[],val=[],put=[];
   for(const [d,r] of rs){if(d>=next){for(const k of ks)units[k]+=(you+ag)*m.w[k]/100/r[k];paid+=you+ag;paidYou+=you;while(next<=d)next=addDays(next,14)}dates.push(d);val.push(ks.reduce((a,k)=>a+units[k]*r[k],0));put.push(paid)}
   const end=val[val.length-1];
@@ -300,7 +301,7 @@ function renderRetire(){
   const q=(y,pc)=>{const a=paths.map(p=>p[y]).sort((x,z)=>x-z);return a[Math.floor(pc*(a.length-1))]};const P10=[],P50=[],P90=[],labels=[];
   for(let y=0;y<=yrs;y++){P10.push(q(y,.1));P50.push(q(y,.5));P90.push(q(y,.9));const t=new Date();t.setFullYear(t.getFullYear()+y);labels.push(ymd(t))}
   const inc=v=>usd0(v*wr/12)+' a month';
-  out.innerHTML=`<div>Typical outcome at ${ret|0}<b>${usd0(P50[yrs])}</b>${inc(P50[yrs])}</div><div>Poor markets (1 in 10 do worse)<b>${usd0(P10[yrs])}</b>${inc(P10[yrs])}</div><div>Good markets (1 in 10 do better)<b>${usd0(P90[yrs])}</b>${inc(P90[yrs])}</div><div>Assumed for this mix<b>${(mu*100).toFixed(1)}% a year</b>swings of about ${(sd*100).toFixed(0)}% a year</div>`;
+  out.innerHTML=`<div>Typical outcome at ${ret|0}, ${yrs} years from now<b>${usd0(P50[yrs])}</b>${inc(P50[yrs])}</div><div>Poor markets (1 in 10 do worse)<b>${usd0(P10[yrs])}</b>${inc(P10[yrs])}</div><div>Good markets (1 in 10 do better)<b>${usd0(P90[yrs])}</b>${inc(P90[yrs])}</div><div>Assumed for this mix<b>${(mu*100).toFixed(1)}% a year</b>swings of about ${(sd*100).toFixed(0)}% a year</div>`;
   lineChart($('rpChart'),$('rpTip'),labels,[{name:'Good markets',col:'var(--m2)',v:P90,dash:'5 4',w:1.6},{name:'Typical',col:'var(--m1)',v:P50,w:2.6},{name:'Poor markets',col:'var(--dn)',v:P10,dash:'5 4',w:1.6}],usdK,usd0,{xfmt:i=>'Age '+(age+i|0),tipHead:i=>'Age '+(age+i|0)+' · '+labels[i].slice(0,4)});
 }
 function buildAssume(){$('rpAssume').innerHTML=F.filter(f=>!isL(f.k)||F.length<8).concat(F.some(f=>isL(f.k))&&F.length>=8?[{k:'lall',n:'L Funds'}]:[]).map(f=>`<div><label for="ra_${f.k}">${esc(f.n)} %/yr</label><input id="ra_${f.k}" inputmode="decimal" value="${f.k==='lall'?(S.assume.lall??6):assumeOf(f.k)}"></div>`).join('')}
